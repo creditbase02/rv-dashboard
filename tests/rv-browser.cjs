@@ -805,7 +805,9 @@ if(require.main===module) (async()=>{
     const supplyValid=supplyFixture(temporary);
     for(const mode of ['recover','offline','rejected'])await runSupplyNetworkRecovery(browser,base,supplyValid,mode);
     for(const width of [1440,768,375])await runValidSupplyUpload(browser,base,width,supplyValid,width!==375);
-    await runValidSupplyUpload(browser,base,1440,supplyFixture(temporary,'pending-id'),false,'2026-11-02');
+    const firstUnlockedDay = new Date(supplyValid.snapshot.lock.through);
+    firstUnlockedDay.setUTCDate(firstUnlockedDay.getUTCDate() + 1);
+    await runValidSupplyUpload(browser,base,1440,supplyFixture(temporary,'pending-id'),false,firstUnlockedDay.toISOString().slice(0,10));
     await runValidSupplyUpload(browser,base,1440,supplyFixture(temporary,'cusip-only-locked'),false,supplyValid.snapshot.lock.through);
     for(const [variant,message] of [['missing-column',/必須且只能有一個工作表/],['formula',/不可使用公式/],['missing-locked-identifiers',/同時缺少有效 BB ID 與 CUSIP/]]){
       const invalid=supplyFixture(temporary,variant);
