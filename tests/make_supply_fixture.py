@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import sys
 import zipfile
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -104,7 +106,9 @@ def make_fixture(output: Path, variant: str = "valid") -> tuple[Path, Path]:
     elif variant == "pending-id":
         records[0][0] = None
         records[0][1] = 1
-        records[0][4] = "11/02/26"
+        lock = json.loads((ROOT / "assets" / "supply-lock.json").read_text(encoding="utf-8"))
+        first_unlocked_day = date.fromisoformat(lock["through"]) + timedelta(days=1)
+        records[0][4] = first_unlocked_day.strftime("%m/%d/%y")
     elif variant == "cusip-only-locked":
         records[0][0] = None
         records[0][4] = "09/30/26"
