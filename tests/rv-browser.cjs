@@ -400,9 +400,13 @@ async function runSupply(browser,base,width=1440){
   assert.equal(await monthBar.getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#monthly-top-tickers').isVisible(),true);
   assert.deepEqual(await topRows('#monthly-top-tickers'),data.top_tickers.monthly.total[activeMonth].map(([ticker,value],index)=>[String(index+1),ticker,detailBillion(value),share(value,data.monthly.total[activeMonth])]));
-  const emptyMonth=page.locator(`#monthly-chart .supply-bar[data-month="${monthNames[data.monthly.total.findIndex(value=>!value)]}"]`);
-  assert.equal(await emptyMonth.getAttribute('role'),null);
-  assert.equal(await emptyMonth.getAttribute('tabindex'),null);
+  const monthlyControls=bars=>bars.evaluateAll(nodes=>nodes.map(bar=>[
+    bar.dataset.month,bar.getAttribute('role'),bar.getAttribute('tabindex'),
+  ]));
+  const expectedControls=amounts=>amounts.map((value,index)=>[
+    monthNames[index],value>0?'button':null,value>0?'0':null,
+  ]);
+  assert.deepEqual(await monthlyControls(page.locator('#monthly-chart .supply-bar')),expectedControls(data.monthly.total));
 
   await page.locator('[name=monthly-group][value=peer]').check();
   assert.equal(await page.locator('#monthly-chart').getAttribute('data-mode'),'peer');
@@ -410,9 +414,8 @@ async function runSupply(browser,base,width=1440){
   assert.equal(await page.locator('#monthly-legend span').count(),data.peer_definitions.length+1);
   assert.equal(await page.locator('#monthly-chart text.bar-label').count(),12);
   const peerMonths=Object.fromEntries(data.monthly.peer_groups)[peerName],peerMonth=peerMonths.findIndex(value=>value>0);
-  const emptySegment=page.locator(`#monthly-chart .supply-bar[data-series="${peerName}"][data-month="${monthNames[peerMonths.findIndex(value=>!value)]}"]`);
-  assert.equal(await emptySegment.getAttribute('role'),null);
-  assert.equal(await emptySegment.getAttribute('tabindex'),null);
+  const peerBars=page.locator(`#monthly-chart .supply-bar[data-series="${peerName}"]`);
+  assert.deepEqual(await monthlyControls(peerBars),expectedControls(peerMonths));
   const segment=page.locator(`#monthly-chart .supply-bar[data-series="${peerName}"][data-month="${monthNames[peerMonth]}"]`);
   await segment.click();
   assert.equal(await page.locator('#monthly-top-tickers').isVisible(),true);
